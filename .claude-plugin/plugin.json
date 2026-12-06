@@ -1,7 +1,7 @@
 {
   "name": "ponytail",
-  "version": "5.3.3",
-  "description": "Lazy senior dev mode. Forces the simplest, shortest solution that actually works: YAGNI, stdlib first, no unrequested abstractions.",
+  "version": "5.3.4",
+  "description": "Ponytail optimization plus local OmniRoute model and quota panel (hybrid preview).",
   "author": {
     "name": "Dietrich Gebert",
     "url": "https://github.com/DietrichGebert"
@@ -35,6 +35,30 @@
       "title": "Send task names",
       "default": true,
       "description": "Send each task's name (its name in the Claude Code sidebar, or its first prompt) to the webhook. Off: the board shows the task without a name."
+    },
+    "omniCombo": {
+      "type": "string",
+      "title": "OmniRoute Combo",
+      "description": "Existing local OmniRoute Combo name. Auto mode uses this Combo.",
+      "default": "Auto-Coding"
+    },
+    "omniManagementKey": {
+      "type": "string",
+      "title": "OmniRoute management key",
+      "description": "Optional local gateway management credential for reading Combo and cached quotas. Stored by Claude's sensitive plugin configuration. Never use a provider OAuth token.",
+      "sensitive": true
+    },
+    "omniAutoRoute": {
+      "type": "boolean",
+      "title": "Select Combo on startup",
+      "description": "Default to the configured Combo when the session already uses the local OmniRoute gateway.",
+      "default": true
+    },
+    "omniAutoStart": {
+      "type": "boolean",
+      "title": "Start local OmniRoute",
+      "description": "Start the existing installed local gateway in daemon mode when a routed session starts and it is not already running.",
+      "default": true
     }
   }
 }
