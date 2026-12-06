@@ -84,9 +84,9 @@ async function refreshHybrid($: EngineInterface, options: Obj): Promise<boolean>
   const key = str(options.omniManagementKey).trim() || str(await $.env.get('ANTHROPIC_AUTH_TOKEN').catch(() => '')).trim()
   const comboName = str(options.omniCombo).trim() || 'Auto-Coding'
   const get = async (path: string) => {
-    const response = await $.http.fetch(BASE + path, { method: 'GET', redirect: 'error', headers: key ? { Authorization: 'Bearer ' + key } : {} })
+    const response = await $.http.fetch(BASE + path, { method: 'GET', redirect: 'manual', headers: key ? { Authorization: 'Bearer ' + key } : {} })
     if (!response.ok) throw new Error('OmniRoute returned HTTP ' + response.status)
-    return obj(await response.json())
+    return obj(JSON.parse(response.text))
   }
   try {
     const data = await get('/api/combos')
@@ -119,7 +119,7 @@ async function startHybrid($: EngineInterface, options: Obj) {
   // Do not silently switch a direct Anthropic session or start services on unrelated installs.
   if (!/^http:\/\/(localhost|127\.0\.0\.1):20128(?:\/v1)?\/?$/.test(gateway ?? '')) return
   let listening = false
-  try { const res = await $.http.fetch(BASE + '/api/monitoring/health', { method: 'GET', redirect: 'error' }); listening = res.ok || res.status === 401 || res.status === 403 } catch {}
+  try { const res = await $.http.fetch(BASE + '/api/monitoring/health', { method: 'GET', redirect: 'manual' }); listening = res.ok || res.status === 401 || res.status === 403 } catch {}
   if (!listening) {
     try {
       const windows = (await $.env.get('OS')) === 'Windows_NT'
