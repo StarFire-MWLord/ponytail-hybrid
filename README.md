@@ -153,7 +153,20 @@ Ponytail is one prompt: [`skills/ponytail/SKILL.md`](skills/ponytail/SKILL.md). 
 
 ## Install
 
-**Claude Code**, as two separate prompts:
+**Ponytail Hybrid for Claude Code 2.1.275 or later:**
+
+```
+/plugin install ponytail-hybrid --marketplace StarFire-MWLord/ponytail-hybrid
+```
+
+Installed marketplace copies update without uploading a ZIP:
+
+```
+/plugin marketplace update ponytail-hybrid
+/plugin update ponytail-hybrid@ponytail-hybrid
+```
+
+**Upstream Ponytail for Claude Code**, as two separate prompts:
 
 ```
 /plugin marketplace add DietrichGebert/ponytail

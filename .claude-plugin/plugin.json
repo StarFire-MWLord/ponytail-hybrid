@@ -1,6 +1,6 @@
 {
   "name": "ponytail-hybrid",
-  "version": "5.3.7",
+  "version": "5.3.8",
   "description": "Ponytail optimization plus local OmniRoute model and quota panel (hybrid preview).",
   "author": {
     "name": "Dietrich Gebert",
@@ -45,7 +45,7 @@
     "omniManagementKey": {
       "type": "string",
       "title": "OmniRoute management key",
-      "description": "Optional local gateway management credential for reading Combo and cached quotas. Stored by Claude's sensitive plugin configuration. Never use a provider OAuth token.",
+      "description": "Optional local gateway management credential for reading Combo and cached quotas. When absent, the panel reuses the current local gateway token if it has management scope. Stored by Claude's sensitive plugin configuration. Never use a provider OAuth token.",
       "sensitive": true
     },
     "omniAutoRoute": {

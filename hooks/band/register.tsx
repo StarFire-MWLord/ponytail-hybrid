@@ -81,7 +81,7 @@ const hybridState = atom({ plugin: 'ponytail-hybrid', key: 'hybrid' } as const, 
 async function refreshHybrid($: EngineInterface, options: Obj): Promise<boolean> {
   // Only the user's local gateway. Never forward credentials elsewhere, follow redirects,
   // inspect provider credentials or issue paid requests to obtain quota readings.
-  const key = str(options.omniManagementKey).trim()
+  const key = str(options.omniManagementKey).trim() || str(await $.env.get('ANTHROPIC_AUTH_TOKEN').catch(() => '')).trim()
   const comboName = str(options.omniCombo).trim() || 'Auto-Coding'
   const get = async (path: string) => {
     const response = await $.http.fetch(BASE + path, { method: 'GET', redirect: 'error', headers: key ? { Authorization: 'Bearer ' + key } : {} })

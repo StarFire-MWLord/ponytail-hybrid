@@ -5,6 +5,8 @@ export type Tests = {
 }
 
 export type Tokens = { input: number; output: number; cacheRead: number; cacheWrite: number }
+export type HybridWindow = { label: string; remainingPercent: number | null; resetAt: string | null; observedAt: string | null }
+export type HybridState = { open: boolean; combo: string; models: { id: string; windows: HybridWindow[] }[]; error: string; fetchedAt: string }
 
 export type Band = {
   level: string
@@ -29,6 +31,6 @@ export type Band = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'ponytail-hybrid': { band: Band; hybrid: import('./hybrid').HybridState }
+    'ponytail-hybrid': { band: Band; hybrid: HybridState }
   }
 }
