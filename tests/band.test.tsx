@@ -237,14 +237,16 @@ test('the band switches between compact and details on terminal and desktop', as
   mock.clock(on)
   mock.store(on)
   for (const surface of ['terminal', 'desktop'] as const) {
-    const ui = await $.ui.mount({ plugin: 'ponytail', surface, ...BAND })
+    const ui = await $.ui.mount({ plugin: 'ponytail-hybrid', surface, ...BAND })
     expect(await ui.find({ key: 'level' })).toBeDefined()
     expect(await ui.find({ key: 'board' })).toBeDefined()
+    expect(await ui.find({ key: 'hybrid-combo' })).toBeDefined()
     expect(await ui.find({ key: 'level-ultra' })).toBeUndefined()
 
     await ui.press({ key: 'details' })
     expect(await ui.find({ key: 'level-ultra' })).toBeDefined()
     expect(await ui.find({ key: 'board' })).toBeDefined()
+    expect(await ui.find({ key: 'hybrid-combo' })).toBeDefined()
     if (surface === 'desktop') expect(await ui.find({ type: 'Svg' })).toBeDefined()
     else expect(await ui.find({ type: 'Text', text: /cost/ })).toBeDefined()
 
@@ -258,7 +260,7 @@ test('the row takes bodyColumns only in the terminal, where a Button is as wide 
   mock.clock(on)
   mock.store(on)
   for (const [surface, width] of [['terminal', 100], ['vscode', undefined]] as const) {
-    const ui = await $.ui.mount({ plugin: 'ponytail', surface, ...BAND })
+    const ui = await $.ui.mount({ plugin: 'ponytail-hybrid', surface, ...BAND })
     expect((await ui.find({ type: 'Box' }))?.props.width).toBe(width)
     await ui.press({ key: 'details' })
     expect((await ui.find({ type: 'Box' }))?.props.width).toBe(width)
@@ -270,7 +272,7 @@ test('the details view has its line without empty rows, and off the terminal its
   mock.clock(on)
   mock.store(on)
   for (const surface of ['terminal', 'vscode'] as const) {
-    const ui = await $.ui.mount({ plugin: 'ponytail', surface, ...BAND })
+    const ui = await $.ui.mount({ plugin: 'ponytail-hybrid', surface, ...BAND })
     await ui.press({ key: 'details' })
     expect(await ui.find({ type: 'Text', text: /─/ })).toBeDefined()
     expect((await ui.find({ type: 'Box' }))?.props.gap).toBe(0)
@@ -281,7 +283,7 @@ test('the details view has its line without empty rows, and off the terminal its
     await ui.unmount()
   }
   // The desktop keeps a gap above its SVG, whose top line would otherwise touch the buttons.
-  const ui = await $.ui.mount({ plugin: 'ponytail', surface: 'desktop', ...BAND })
+  const ui = await $.ui.mount({ plugin: 'ponytail-hybrid', surface: 'desktop', ...BAND })
   await ui.press({ key: 'details' })
   expect((await ui.find({ type: 'Box' }))?.props.gap).toBe(1)
   await ui.unmount()
@@ -297,7 +299,7 @@ test('after /ponytail band the band draws nothing', async ($, on) => {
     const { Text } = $.ui.resolve(e)
     return <Text>prompt only</Text>
   })
-  const ui = await $.ui.mount({ plugin: 'ponytail', surface: 'terminal', ...BAND })
+  const ui = await $.ui.mount({ plugin: 'ponytail-hybrid', surface: 'terminal', ...BAND })
   expect(await ui.find({ type: 'Text', text: /prompt only/ })).toBeDefined()
   expect(await ui.find({ key: 'level' })).toBeUndefined()
   expect(await ui.find({ key: 'board' })).toBeUndefined()
@@ -318,7 +320,7 @@ for (const command of ['clear', 'resume', 'branch']) {
       if (e.command !== 'help') session = 's2'
       return { text: '' }
     })
-    const ui = await $.ui.mount({ plugin: 'ponytail', surface: 'terminal', ...BAND })
+    const ui = await $.ui.mount({ plugin: 'ponytail-hybrid', surface: 'terminal', ...BAND })
     await $.command.run({ command: 'help', args: '' })
     expect(await ui.find({ key: 'level', text: /full/ })).toBeUndefined()
     await $.command.run({ command, args: '' })
@@ -431,7 +433,7 @@ test('without HOME (Windows) the band reads its flags under USERPROFILE', async 
     const { Text } = $.ui.resolve(e)
     return <Text>prompt only</Text>
   })
-  const ui = await $.ui.mount({ plugin: 'ponytail', surface: 'terminal', ...BAND })
+  const ui = await $.ui.mount({ plugin: 'ponytail-hybrid', surface: 'terminal', ...BAND })
   expect(reads.some(path => path.endsWith('C:/Users/u/.claude/.ponytail-band'))).toBe(true)
   expect(await ui.find({ key: 'level' })).toBeUndefined()
   await ui.unmount()
@@ -446,7 +448,7 @@ test('another mod drawing above the prompt shows below the band, in compact and 
     return <Text>other band</Text>
   })
   for (const surface of ['terminal', 'desktop'] as const) {
-    const ui = await $.ui.mount({ plugin: 'ponytail', surface, ...BAND })
+    const ui = await $.ui.mount({ plugin: 'ponytail-hybrid', surface, ...BAND })
     expect(await ui.find({ key: 'level' })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /other band/ })).toBeDefined()
 
@@ -467,17 +469,17 @@ test('review and audit run the same commands a person types', async ($, on) => {
     sent.push(`/${e.command} ${e.args}`.trim())
     return { text: '' }
   })
-  const ui = await $.ui.mount({ plugin: 'ponytail', surface: 'terminal', ...BAND })
+  const ui = await $.ui.mount({ plugin: 'ponytail-hybrid', surface: 'terminal', ...BAND })
   // The level pill opens the four levels instead of switching: no command, no turn.
   await ui.press({ key: 'level' })
   expect(await ui.find({ key: 'level-ultra' })).toBeDefined()
   expect(sent).toEqual([])
   await ui.press({ key: 'level-lite' })
-  expect(sent).toEqual(['/ponytail:ponytail lite'])
+  expect(sent).toEqual(['/ponytail-hybrid:ponytail lite'])
   sent.length = 0
   await ui.press({ key: 'review' })
   await ui.press({ key: 'audit' })
-  expect(sent).toEqual(['/ponytail:ponytail-review', '/ponytail:ponytail-audit'])
+  expect(sent).toEqual(['/ponytail-hybrid:ponytail-review', '/ponytail-hybrid:ponytail-audit'])
   await ui.unmount()
 })
 
@@ -490,7 +492,7 @@ test('copy hands the task to the clipboard as Markdown', async ($, on) => {
     return { value: { isCopied: true as const } }
   })
   on('ui.toast', () => ({ value: undefined }))
-  const ui = await $.ui.mount({ plugin: 'ponytail', surface: 'terminal', ...BAND })
+  const ui = await $.ui.mount({ plugin: 'ponytail-hybrid', surface: 'terminal', ...BAND })
   await ui.press({ key: 'details' })
   expect(await ui.find({ key: 'task' })).toBeUndefined()
   await ui.press({ key: 'copy' })
@@ -505,7 +507,7 @@ test('a test run shows its count, and an edit in the project after it marks the 
   on('session.repo', () => ({ value: { root: '/repo' } }) as never)
   on('tool.call', { tool: 'Bash' }, () => ({ result: { stdout: 'ℹ pass 14', stderr: '', interrupted: false }, text: 'ℹ pass 14' }) as never)
   on('tool.call', { tool: 'Edit' }, () => ({ result: {}, text: 'ok' }) as never)
-  const ui = await $.ui.mount({ plugin: 'ponytail', surface: 'terminal', ...BAND })
+  const ui = await $.ui.mount({ plugin: 'ponytail-hybrid', surface: 'terminal', ...BAND })
 
   await $.tool.call({ tool: 'Bash', command: 'npm test' } as never)
   expect(await ui.find({ type: 'Text', text: /✓ 14 tests/ })).toBeDefined()
