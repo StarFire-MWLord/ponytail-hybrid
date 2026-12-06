@@ -4,6 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import { boardHtml, tasksFrom } from './board'
 import type { Band } from './types'
 import type { Col } from './metrics'
+import { hybridState, refreshHybrid, quotaLabel, startHybrid } from './hybrid'
 import {
   GREP_DEFS,
   NO_TOKENS,
@@ -219,7 +220,10 @@ export const register: Register = (on, options) => {
 
   on('session.start', async ($, e, next) => {
     known = await start($)
-    return next(e)
+    // Let the native startup run first; the gateway check is fail-open.
+    const result = await next(e)
+    await startHybrid($, options).catch(() => $.ui.status('Ponytail Hybrid: local routing unavailable'))
+    return result
   }).catch(($, e, next) => next(e))
 
   // /clear, /resume and /branch go on under another session id with an empty band and no session.start, so the band
@@ -347,6 +351,11 @@ export const register: Register = (on, options) => {
       }
     })
     await record($, b, options).catch(() => $.ui.status('ponytail band: could not write the task ledger'))
+    const h = await read($, hybridState)
+    const lastRefresh = Date.parse(h.fetchedAt)
+    if (h.open && (!Number.isFinite(lastRefresh) || (await $.clock.now()) - lastRefresh >= 60_000)) {
+      await refreshHybrid($, options).catch(() => undefined)
+    }
 
     return next(e)
   }).catch(($, e, next) => next(e))
@@ -375,6 +384,33 @@ export const register: Register = (on, options) => {
     const review = () => run($, 'ponytail:ponytail-review')
     const audit = () => run($, 'ponytail:ponytail-audit')
     const board = () => openBoard($).catch(() => $.ui.toast('ponytail band: could not open the board'))
+    const hybrid = await read($, hybridState)
+    const refresh = async () => {
+      await refreshHybrid($, options)
+    }
+    const toggleHybrid = async () => {
+      await update($, hybridState, h => ({ ...h, open: !h.open }))
+      if (!hybrid.open) await refresh()
+    }
+    const selectModel = async (id: string) => {
+      if (!/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$/.test(id)) {
+        $.ui.toast('Model identifier is not supported by the native picker')
+        return
+      }
+      const gateway = await $.env.get('ANTHROPIC_BASE_URL').catch(() => '')
+      if (!/^http:\/\/(localhost|127\.0\.0\.1):20128(?:\/v1)?\/?$/.test(gateway ?? '')) {
+        $.ui.toast('Claude must already be connected to local OmniRoute before selecting a routed model')
+        return
+      }
+      try {
+        await run($, 'model', id)
+      } catch {
+        $.ui.toast('Claude rejected this model selection; use the native model picker')
+      }
+    }
+    const openNativeUsage = async () => {
+      try { await run($, 'usage') } catch { $.ui.toast('Open /usage to inspect native usage') }
+    }
     const copy = async () => {
       const done = await $.ui.copy({ text: markdown(snapshot(await load($), startedAt)), surface: e.surface })
       $.ui.toast(done.isCopied ? 'Task copied as Markdown' : `Copy failed: ${done.reason}`)
@@ -384,6 +420,38 @@ export const register: Register = (on, options) => {
     // bodyColumns counts terminal cells; a graphical surface draws Buttons wider than their cells, so a row sized to it wraps there.
     const width = e.surface === 'terminal' ? e.props.bodyColumns : undefined
     const stack =(mine: NonNullable<typeof below>) => (below ? <Box flexDirection="column">{mine}{below}</Box> : mine)
+
+    // Separate view in the same native band. The original optimizer and counters remain unchanged.
+    if (hybrid.open) {
+      return stack(
+        <Box flexDirection="column" width={width} gap={1}>
+          <Box flexDirection="row" alignItems="center" gap={1}>
+            <Text bold>OmniRoute Combo</Text>
+            <Box flexGrow={1} />
+            <Button key="hybrid-native" plain label="Usage" onPress={openNativeUsage} />
+            <Button key="hybrid-refresh" plain label="Refresh" onPress={refresh} />
+            <Button key="hybrid-back" plain label="Back" onPress={toggleHybrid} />
+          </Box>
+          <Text dimColor>{b.model || 'Model not reported'} · {fmtTokens(totalTokens(b.tokens))} session tokens used</Text>
+          {hybrid.error !== '' && <Text color="warning">{hybrid.error}</Text>}
+          {hybrid.combo !== '' && (
+            <Box flexDirection="row" alignItems="center" gap={1}>
+              <Button key="hybrid-auto" label={'Auto: ' + hybrid.combo} variant="primary" onPress={() => selectModel(hybrid.combo)} />
+              <Text dimColor>Uses the router's configured fallback</Text>
+            </Box>
+          )}
+          {hybrid.models.slice(0, 6).map(model => (
+            <Box key={model.id} flexDirection="column">
+              <Button key={'hybrid-model-' + model.id} plain label={model.id} onPress={() => selectModel(model.id)} />
+              <Text dimColor wrap="truncate-end">{model.windows.length ? model.windows.map(w => quotaLabel(w, now)).join(' · ') : 'Quota not reported'}</Text>
+            </Box>
+          ))}
+          {hybrid.models.length > 6 && <Text dimColor>Showing the first 6 models. Use the native model picker for more.</Text>}
+          {hybrid.fetchedAt !== '' && <Text dimColor>Cached provider quotas · last panel refresh {hybrid.fetchedAt}</Text>}
+          <Text dimColor>Manual model selection may bypass Combo fallback. Select Auto to restore it.</Text>
+        </Box>
+      )
+    }
 
     const testsText =
       b.tests.state === 'pass'
@@ -417,6 +485,7 @@ export const register: Register = (on, options) => {
           <Button key="review" plain label="Review" onPress={review} />
           <Button key="audit" plain label="Audit" onPress={audit} />
           <Button key="board" plain label="Board" onPress={board} />
+          <Button key="hybrid-combo" plain label="Combo" onPress={toggleHybrid} />
           <Button key="details" plain label="Details" onPress={toggle} />
         </Box>
       )
@@ -486,6 +555,7 @@ export const register: Register = (on, options) => {
           <Button key="review" plain label="Review" onPress={review} />
           <Button key="audit" plain label="Audit" onPress={audit} />
           <Button key="board" plain label="Board" onPress={board} />
+          <Button key="hybrid-combo" plain label="Combo" onPress={toggleHybrid} />
           <Button key="details" plain label="Compact" onPress={toggle} />
         </Box>
         {metrics}
