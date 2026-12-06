@@ -1,6 +1,6 @@
 {
-  "name": "ponytail",
-  "version": "5.3.5",
+  "name": "ponytail-hybrid",
+  "version": "5.3.6",
   "description": "Ponytail optimization plus local OmniRoute model and quota panel (hybrid preview).",
   "author": {
     "name": "Dietrich Gebert",
