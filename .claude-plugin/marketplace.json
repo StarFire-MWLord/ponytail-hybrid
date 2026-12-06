@@ -1,15 +1,15 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "ponytail",
-  "description": "Lazy senior dev mode for AI agents. The best code is the code you never wrote.",
+  "name": "ponytail-hybrid",
+  "description": "Ponytail Hybrid: upstream Ponytail optimization with a local OmniRoute Combo panel.",
   "owner": {
-    "name": "Dietrich Gebert",
-    "url": "https://github.com/DietrichGebert"
+    "name": "StarFire-MWLord",
+    "url": "https://github.com/StarFire-MWLord"
   },
   "plugins": [
     {
       "name": "ponytail",
-      "description": "Forces the laziest solution that works. YAGNI, stdlib first, one line over fifty.",
+      "description": "Ponytail optimizer with the Hybrid Combo and quota panel.",
       "source": "./",
       "category": "productivity"
     }
