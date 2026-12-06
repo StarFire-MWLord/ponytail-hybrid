@@ -104,8 +104,9 @@ async function refreshHybrid($: EngineInterface, options: Obj): Promise<boolean>
     const fetchedAt = new Date(await $.clock.now()).toISOString()
     await update($, hybridState, h => ({ ...h, combo: comboName, models: collectModels(combo, combos, connections, caches), error, fetchedAt }))
     return true
-  } catch {
-    await update($, hybridState, h => ({ ...h, combo: '', models: [], fetchedAt: '', error: 'OmniRoute unavailable or unauthorized. Check the local server, Combo name and management key.' }))
+  } catch (cause) {
+    const detail = cause instanceof Error ? cause.message : 'unknown local gateway error'
+    await update($, hybridState, h => ({ ...h, combo: '', models: [], fetchedAt: '', error: `OmniRoute: ${detail.slice(0, 160)}` }))
     return false
   }
 }

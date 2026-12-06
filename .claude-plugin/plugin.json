@@ -1,6 +1,6 @@
 {
   "name": "ponytail-hybrid",
-  "version": "5.3.8",
+  "version": "5.3.9",
   "description": "Ponytail optimization plus local OmniRoute model and quota panel (hybrid preview).",
   "author": {
     "name": "Dietrich Gebert",
@@ -10,6 +10,11 @@
     "./hooks/claude-codex-hooks.json",
     "./hooks/claude-band.json"
   ],
+  "network": {
+    "hosts": [
+      "localhost"
+    ]
+  },
   "types": "./hooks/band/types.d.ts",
   "userConfig": {
     "ledger": {

@@ -2,7 +2,7 @@ export type Obj = Record<string, unknown>
 export type Window = { label: string; remainingPercent: number | null; resetAt: string | null; observedAt: string | null }
 type Model = { id: string; windows: Window[] }
 export type HybridState = { open: boolean; combo: string; models: Model[]; error: string; fetchedAt: string }
-export const BASE = 'http://127.0.0.1:20128'
+export const BASE = 'http://localhost:20128'
 export const obj = (v: unknown): Obj => v !== null && typeof v === 'object' && !Array.isArray(v) ? v as Obj : {}
 export const list = (v: unknown): unknown[] => Array.isArray(v) ? v : []
 export const str = (v: unknown) => typeof v === 'string' ? v : ''
