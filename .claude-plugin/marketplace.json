@@ -8,7 +8,7 @@
   },
   "plugins": [
     {
-      "name": "ponytail",
+      "name": "ponytail-hybrid",
       "description": "Ponytail optimizer with the Hybrid Combo and quota panel.",
       "source": "./",
       "category": "productivity"
