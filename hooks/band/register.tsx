@@ -375,6 +375,25 @@ export const register: Register = (on, options) => {
     const review = () => run($, 'ponytail:ponytail-review')
     const audit = () => run($, 'ponytail:ponytail-audit')
     const board = () => openBoard($).catch(() => $.ui.toast('ponytail band: could not open the board'))
+    // Use the host's own model picker and usage display; never fabricate a provider or quota.
+    const models = async () => {
+      try { await run($, 'model') } catch { $.ui.toast('Open /model to select an available model') }
+    }
+    const usagePanel = async () => {
+      try { await run($, 'usage') } catch { $.ui.toast('Open /usage to inspect the session usage') }
+    }
+    const windows = (await $.env.get('OS').catch(() => '')) === 'Windows_NT'
+    // Explicit click only. Launch a fresh, interactive Codex session in the same workspace.
+    // No transcript, credentials, prompts or permission flags are passed to the other agent.
+    const openCodex = async () => {
+      try {
+        const cwd = await $.session.cwd()
+        const found = await $.process.run(['where.exe', 'codex'], { cwd, timeoutMs: 5000 })
+        if (found.exitCode !== 0) { $.ui.toast('Codex CLI not found on PATH. Install and sign in to Codex first.'); return }
+        const launched = await $.process.run(['cmd.exe', '/d', '/c', 'start', 'Codex', 'cmd.exe', '/d', '/k', 'codex'], { cwd, timeoutMs: 5000 })
+        $.ui.toast(launched.exitCode === 0 ? 'Codex terminal requested; separate session, no chat transferred' : 'Could not open Codex terminal')
+      } catch { $.ui.toast('Could not open Codex terminal; open Codex normally instead') }
+    }
     const copy = async () => {
       const done = await $.ui.copy({ text: markdown(snapshot(await load($), startedAt)), surface: e.surface })
       $.ui.toast(done.isCopied ? 'Task copied as Markdown' : `Copy failed: ${done.reason}`)
@@ -417,6 +436,9 @@ export const register: Register = (on, options) => {
           <Button key="review" plain label="Review" onPress={review} />
           <Button key="audit" plain label="Audit" onPress={audit} />
           <Button key="board" plain label="Board" onPress={board} />
+          <Button key="hybrid-models" plain label="Models" onPress={models} />
+          <Button key="hybrid-usage" plain label="Usage" onPress={usagePanel} />
+          {windows && <Button key="hybrid-codex" plain label="Codex" onPress={openCodex} />}
           <Button key="details" plain label="Details" onPress={toggle} />
         </Box>
       )
@@ -486,6 +508,9 @@ export const register: Register = (on, options) => {
           <Button key="review" plain label="Review" onPress={review} />
           <Button key="audit" plain label="Audit" onPress={audit} />
           <Button key="board" plain label="Board" onPress={board} />
+          <Button key="hybrid-models" plain label="Models" onPress={models} />
+          <Button key="hybrid-usage" plain label="Usage" onPress={usagePanel} />
+          {windows && <Button key="hybrid-codex" plain label="Codex" onPress={openCodex} />}
           <Button key="details" plain label="Compact" onPress={toggle} />
         </Box>
         {metrics}
