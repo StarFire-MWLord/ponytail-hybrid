@@ -220,7 +220,7 @@ export const register: Register = (on, options) => {
 
   on('session.start', async ($, e, next) => {
     known = await start($)
-    // Do not block the native session startup on a gateway network call.
+    // Let the native startup run first; the gateway check is fail-open.
     const result = await next(e)
     await startHybrid($, options).catch(() => $.ui.status('Ponytail Hybrid: local routing unavailable'))
     return result
@@ -432,6 +432,7 @@ export const register: Register = (on, options) => {
             <Button key="hybrid-refresh" plain label="Refresh" onPress={refresh} />
             <Button key="hybrid-back" plain label="Back" onPress={toggleHybrid} />
           </Box>
+          <Text dimColor>{b.model || 'Model not reported'} · {fmtTokens(totalTokens(b.tokens))} session tokens used</Text>
           {hybrid.error !== '' && <Text color="warning">{hybrid.error}</Text>}
           {hybrid.combo !== '' && (
             <Box flexDirection="row" alignItems="center" gap={1}>
