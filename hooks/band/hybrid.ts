@@ -88,7 +88,8 @@ export async function refreshHybrid($: EngineInterface, options: Obj): Promise<b
       connections = list(providers.connections).map(obj)
       caches = obj(limits.caches)
     } catch { error = 'Quota readings unavailable; check local gateway authorization' }
-    await update($, hybridState, h => ({ ...h, combo: comboName, models: collectModels(combo, combos, connections, caches), error, fetchedAt: new Date(await $.clock.now()).toISOString() }))
+    const fetchedAt = new Date(await $.clock.now()).toISOString()
+    await update($, hybridState, h => ({ ...h, combo: comboName, models: collectModels(combo, combos, connections, caches), error, fetchedAt }))
     return true
   } catch {
     await update($, hybridState, h => ({ ...h, combo: '', models: [], fetchedAt: '', error: 'OmniRoute unavailable or unauthorized. Check the local server, Combo name and management key.' }))
