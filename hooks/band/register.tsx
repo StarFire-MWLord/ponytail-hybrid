@@ -4,7 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import { boardHtml, tasksFrom } from './board'
 import type { Band } from './types'
 import type { Col } from './metrics'
-import { hybridState, refreshHybrid, quotaLabel } from './hybrid'
+import { hybridState, refreshHybrid, quotaLabel, startHybrid } from './hybrid'
 import {
   GREP_DEFS,
   NO_TOKENS,
@@ -220,7 +220,10 @@ export const register: Register = (on, options) => {
 
   on('session.start', async ($, e, next) => {
     known = await start($)
-    return next(e)
+    // Do not block the native session startup on a gateway network call.
+    const result = await next(e)
+    await startHybrid($, options).catch(() => $.ui.status('Ponytail Hybrid: local routing unavailable'))
+    return result
   }).catch(($, e, next) => next(e))
 
   // /clear, /resume and /branch go on under another session id with an empty band and no session.start, so the band
@@ -348,6 +351,11 @@ export const register: Register = (on, options) => {
       }
     })
     await record($, b, options).catch(() => $.ui.status('ponytail band: could not write the task ledger'))
+    const h = await read($, hybridState)
+    const lastRefresh = Date.parse(h.fetchedAt)
+    if (h.open && (!Number.isFinite(lastRefresh) || (await $.clock.now()) - lastRefresh >= 60_000)) {
+      await refreshHybrid($, options).catch(() => undefined)
+    }
 
     return next(e)
   }).catch(($, e, next) => next(e))
