@@ -29,6 +29,6 @@ export type Band = {
 
 declare module 'claude-code' {
   interface PluginState {
-    ponytail: { band: Band }
+    ponytail: { band: Band; hybrid: import('./hybrid').HybridState }
   }
 }
