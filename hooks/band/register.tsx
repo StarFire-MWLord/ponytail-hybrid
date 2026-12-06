@@ -73,7 +73,7 @@ const TASK = {
   openCallers: [],
   tests: { state: 'none' as const },
 }
-const band = atom({ plugin: 'ponytail', key: 'band' } as const, EMPTY)
+const band = atom({ plugin: 'ponytail-hybrid', key: 'band' } as const, EMPTY)
 // State kept from an older version of the band lacks newer fields.
 const load = async ($: EngineInterface): Promise<Band> => ({ ...EMPTY, ...(await read($, band)) })
 
@@ -375,16 +375,17 @@ export const register: Register = (on, options) => {
 
     const setLevel = async (level: string) => {
       await update($, band, x => ({ ...x, level }))
-      await run($, 'ponytail:ponytail', level)
+      await run($, 'ponytail-hybrid:ponytail', level)
     }
     const toggle = async () => {
       await update($, band, x => ({ ...x, details: !x.details }))
       await $.store.set('details', !b.details)
     }
-    const review = () => run($, 'ponytail:ponytail-review')
-    const audit = () => run($, 'ponytail:ponytail-audit')
+    const review = () => run($, 'ponytail-hybrid:ponytail-review')
+    const audit = () => run($, 'ponytail-hybrid:ponytail-audit')
     const board = () => openBoard($).catch(() => $.ui.toast('ponytail band: could not open the board'))
-    const hybrid = await read($, hybridState)
+    // Keep the toolbar visible even if optional hybrid state cannot be read.
+    const hybrid = await read($, hybridState).catch(() => ({ open: false, combo: '', models: [], error: '', fetchedAt: '' }))
     const refresh = async () => {
       await refreshHybrid($, options)
     }
@@ -453,6 +454,14 @@ export const register: Register = (on, options) => {
       )
     }
 
+    const hybridToolbar = (
+      <Box flexDirection="row" alignItems="center" gap={1}>
+        <Text bold>Ponytail Hybrid</Text>
+        <Button key="hybrid-combo" label="Combo" variant="primary" onPress={toggleHybrid} />
+        <Text dimColor>Models · Usage · Reset</Text>
+      </Box>
+    )
+
     const testsText =
       b.tests.state === 'pass'
         ? `✓ ${b.tests.passed ?? ''} tests`
@@ -466,7 +475,9 @@ export const register: Register = (on, options) => {
 
     if (!b.details) {
       return stack(
-        <Box flexDirection="row" alignItems="center" gap={2} width={width}>
+        <Box flexDirection="column" width={width} gap={0}>
+          {hybridToolbar}
+          <Box flexDirection="row" alignItems="center" gap={2} width={width}>
           {/* A click opens the four levels: one click, one turn, no stops on levels nobody wanted. */}
           <Button key="level" plain onPress={toggle}>
             <Text color={b.level === 'off' ? 'inactive' : 'suggestion'}>●</Text> {b.level}
@@ -485,8 +496,8 @@ export const register: Register = (on, options) => {
           <Button key="review" plain label="Review" onPress={review} />
           <Button key="audit" plain label="Audit" onPress={audit} />
           <Button key="board" plain label="Board" onPress={board} />
-          <Button key="hybrid-combo" plain label="Combo" onPress={toggleHybrid} />
           <Button key="details" plain label="Details" onPress={toggle} />
+          </Box>
         </Box>
       )
     }
@@ -541,6 +552,7 @@ export const register: Register = (on, options) => {
     return stack(
       // The desktop's SVG draws its own line at the top, which would touch the buttons without the gap.
       <Box flexDirection="column" width={width} gap={e.surface === 'desktop' ? 1 : 0}>
+        {hybridToolbar}
         <Box flexDirection="row" alignItems="center" gap={1}>
           {LEVELS.map(level => (
             <Button
@@ -555,7 +567,6 @@ export const register: Register = (on, options) => {
           <Button key="review" plain label="Review" onPress={review} />
           <Button key="audit" plain label="Audit" onPress={audit} />
           <Button key="board" plain label="Board" onPress={board} />
-          <Button key="hybrid-combo" plain label="Combo" onPress={toggleHybrid} />
           <Button key="details" plain label="Compact" onPress={toggle} />
         </Box>
         {metrics}
